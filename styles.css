@@ -744,3 +744,114 @@ input {
   background: var(--danger);
   color: #ffffff;
 }
+
+.modal-btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+/* Simple customer bill preview */
+.preview-card {
+  max-width: 380px;
+  max-height: 85dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 14px;
+}
+
+.bill-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.bill-date {
+  margin-top: 3px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.bill-body {
+  overflow-y: auto;
+  margin: 10px 0 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bill-items {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.bill-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.bill-line-desc {
+  color: var(--text);
+  word-break: break-word;
+}
+
+.bill-line-amt {
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.bill-empty {
+  margin: 14px 0;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.bill-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+}
+
+.bill-total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.bill-total-row.is-discount {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.bill-grand-total {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.bill-grand-amount {
+  font-size: 1.35rem;
+  color: var(--primary);
+}
+
+.bill-grand-amount.is-negative {
+  color: var(--danger);
+}

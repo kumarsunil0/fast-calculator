@@ -30,7 +30,7 @@
         } catch (e) {}
       })();
     </script>
-    <link rel="stylesheet" href="./styles.css?v=8" />
+    <link rel="stylesheet" href="./styles.css?v=9" />
   </head>
   <body>
     <div class="app-shell">
@@ -49,6 +49,27 @@
           </div>
         </div>
         <div class="header-actions">
+          <button
+            type="button"
+            id="preview-btn"
+            class="icon-btn"
+            aria-label="Preview bill"
+            title="Bill preview"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2-3-2Z" />
+              <path d="M8 8h8M8 12h8M8 16h5" />
+            </svg>
+          </button>
+
           <button
             type="button"
             id="theme-btn"
@@ -233,6 +254,44 @@
     </div>
 
     <div
+      id="preview-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="preview-title"
+      hidden
+    >
+      <div class="modal-card preview-card">
+        <div class="bill-header">
+          <div>
+            <h2 id="preview-title" class="modal-title">Bill Summary</h2>
+            <div id="bill-date" class="bill-date"></div>
+          </div>
+          <span id="bill-meta" class="count-pill">0 products · 0 qty</span>
+        </div>
+
+        <div id="bill-body" class="bill-body"></div>
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            id="preview-copy-btn"
+            class="modal-btn modal-btn-cancel"
+          >
+            Copy Bill
+          </button>
+          <button
+            type="button"
+            id="preview-close-btn"
+            class="modal-btn modal-btn-primary"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
       id="toast"
       class="toast"
       role="status"
@@ -240,6 +299,6 @@
       hidden
     ></div>
 
-    <script src="./app.js?v=8" defer></script>
+    <script src="./app.js?v=9" defer></script>
   </body>
 </html>

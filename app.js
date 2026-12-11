@@ -220,6 +220,13 @@
   const discountInput = document.getElementById("discount-input");
   const discountFeedbackEl = document.getElementById("discount-feedback");
   const finalTotalEl = document.getElementById("final-total-value");
+  const previewBtn = document.getElementById("preview-btn");
+  const previewModal = document.getElementById("preview-modal");
+  const billDateEl = document.getElementById("bill-date");
+  const billMetaEl = document.getElementById("bill-meta");
+  const billBodyEl = document.getElementById("bill-body");
+  const previewCopyBtn = document.getElementById("preview-copy-btn");
+  const previewCloseBtn = document.getElementById("preview-close-btn");
   const themeBtn = document.getElementById("theme-btn");
   const shareBtn = document.getElementById("share-btn");
   const clearBtn = document.getElementById("clear-btn");
@@ -834,10 +841,12 @@
       state.discountValue
     );
     const rows = ["FastCalc Summary"];
-    state.lines.forEach((line, i) => {
+    let itemNo = 1;
+    state.lines.forEach((line) => {
       const res = calcLine(line);
       if (res.hasAmount) {
-        rows.push(`${i + 1}. ${res.formula} = ${formatNumber(res.total)}`);
+        rows.push(`${itemNo}. ${res.formula} = ${formatNumber(res.total)}`);
+        itemNo += 1;
       }
     });
     if (rows.length === 1) {
@@ -936,6 +945,109 @@
     });
   }
 
+  function openBillPreview() {
+    closeAllSwipes();
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
+
+    const summary = calcSummary(
+      state.lines,
+      state.discountMode,
+      state.discountValue
+    );
+
+    const now = new Date();
+    billDateEl.textContent = now.toLocaleString(undefined, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+
+    const prodLabel =
+      summary.totalProducts === 1 ? "1 product" : `${summary.totalProducts} products`;
+    billMetaEl.textContent = `${prodLabel} · ${formatNumber(summary.totalQty)} qty`;
+
+    billBodyEl.innerHTML = "";
+    const activeItems = [];
+    state.lines.forEach((line) => {
+      const res = calcLine(line);
+      if (res.hasAmount) {
+        activeItems.push(res);
+      }
+    });
+
+    if (activeItems.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "bill-empty";
+      empty.textContent = "No items entered yet.";
+      billBodyEl.appendChild(empty);
+    } else {
+      const list = document.createElement("div");
+      list.className = "bill-items";
+      activeItems.forEach((res, idx) => {
+        const row = document.createElement("div");
+        row.className = "bill-line";
+
+        const desc = document.createElement("span");
+        desc.className = "bill-line-desc";
+        desc.textContent = `${idx + 1}. ${res.formula}`;
+
+        const amt = document.createElement("span");
+        amt.className = "bill-line-amt";
+        amt.textContent = formatNumber(res.total);
+
+        row.appendChild(desc);
+        row.appendChild(amt);
+        list.appendChild(row);
+      });
+      billBodyEl.appendChild(list);
+    }
+
+    const totals = document.createElement("div");
+    totals.className = "bill-totals";
+
+    const subRow = document.createElement("div");
+    subRow.className = "bill-total-row";
+    subRow.innerHTML = `<span>Subtotal</span><span></span>`;
+    subRow.lastElementChild.textContent = formatNumber(summary.subtotal);
+    totals.appendChild(subRow);
+
+    if (summary.hasDiscount) {
+      const discRow = document.createElement("div");
+      discRow.className = "bill-total-row is-discount";
+      const discLabel = document.createElement("span");
+      discLabel.textContent = `Discount (${formatNumber(summary.discountPercent, 2)}% off)`;
+      const discAmt = document.createElement("span");
+      discAmt.textContent = `−${formatNumber(summary.discountAmount)}`;
+      discRow.appendChild(discLabel);
+      discRow.appendChild(discAmt);
+      totals.appendChild(discRow);
+    }
+
+    const grandRow = document.createElement("div");
+    grandRow.className = "bill-grand-total";
+    const grandLabel = document.createElement("span");
+    grandLabel.textContent = "Total";
+    const grandAmt = document.createElement("span");
+    grandAmt.className = "bill-grand-amount";
+    if (summary.finalTotal < 0) grandAmt.classList.add("is-negative");
+    grandAmt.textContent = formatNumber(summary.finalTotal);
+    grandRow.appendChild(grandLabel);
+    grandRow.appendChild(grandAmt);
+    totals.appendChild(grandRow);
+
+    billBodyEl.appendChild(totals);
+    previewModal.hidden = false;
+    previewCloseBtn.focus();
+  }
+
+  function closeBillPreview() {
+    previewModal.hidden = true;
+  }
+
   function toggleTheme() {
     const current =
       document.documentElement.getAttribute("data-theme") === "dark"
@@ -950,6 +1062,14 @@
 
   // Event wiring
   addLineBtn.addEventListener("click", () => addNewLine(true));
+  previewBtn.addEventListener("click", openBillPreview);
+  previewCloseBtn.addEventListener("click", closeBillPreview);
+  previewCopyBtn.addEventListener("click", copySummary);
+  previewModal.addEventListener("click", (e) => {
+    if (e.target === previewModal) {
+      closeBillPreview();
+    }
+  });
   themeBtn.addEventListener("click", toggleTheme);
   shareBtn.addEventListener("click", copySummary);
   clearBtn.addEventListener("click", openClearConfirm);
@@ -961,8 +1081,9 @@
     }
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !confirmModal.hidden) {
-      closeClearConfirm();
+    if (e.key === "Escape") {
+      if (!previewModal.hidden) closeBillPreview();
+      if (!confirmModal.hidden) closeClearConfirm();
     }
   });
   document.addEventListener("pointerdown", (e) => {
