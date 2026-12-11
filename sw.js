@@ -1,10 +1,10 @@
-const CACHE_NAME = "fastcalc-v13";
+const CACHE_NAME = "fastcalc-v14";
 const ASSETS = [
   "./",
   "./index.html",
   "./bill.html",
-  "./styles.css?v=11",
-  "./app.js?v=11",
+  "./styles.css?v=12",
+  "./app.js?v=12",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",

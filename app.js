@@ -424,6 +424,10 @@
           closeAllSwipes(card);
           card.classList.add("is-swiping", "is-dragging");
           swipeActionsEl.setAttribute("aria-hidden", "false");
+          if (window.getSelection) {
+            const sel = window.getSelection();
+            if (sel && sel.removeAllRanges) sel.removeAllRanges();
+          }
           if (
             document.activeElement &&
             contentEl.contains(document.activeElement)
