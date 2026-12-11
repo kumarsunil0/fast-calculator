@@ -117,10 +117,19 @@
 
   function calcSummary(lines, discountMode, discountStr) {
     let subtotal = 0;
-    let activeLines = 0;
+    let totalProducts = 0;
+    let totalQty = 0;
     for (const line of lines) {
       const res = calcLine(line);
-      if (res.hasAmount) activeLines += 1;
+      if (res.hasAmount) {
+        totalProducts += 1;
+        if (line.op === "mul") {
+          const mulVal = parseNumber(line.value);
+          totalQty = roundCalc(totalQty + (mulVal !== null ? mulVal : 1));
+        } else {
+          totalQty = roundCalc(totalQty + 1);
+        }
+      }
       subtotal = roundCalc(subtotal + res.total);
     }
 
@@ -142,7 +151,8 @@
     const finalTotal = roundCalc(subtotal - discountAmount);
     return {
       subtotal,
-      activeLines,
+      totalProducts,
+      totalQty,
       totalLines: lines.length,
       discountAmount,
       discountPercent,
@@ -204,7 +214,7 @@
   const confirmCancelBtn = document.getElementById("confirm-cancel-btn");
   const confirmClearBtn = document.getElementById("confirm-clear-btn");
   const toastEl = document.getElementById("toast");
-  const SWIPE_ACTION_WIDTH = 144;
+  const SWIPE_ACTION_WIDTH = 132;
 
   function createLine(op = "mul", amount = "", value = "") {
     return {
@@ -684,9 +694,9 @@
       state.discountValue
     );
 
-    const countText =
-      summary.totalLines === 1 ? "1 line" : `${summary.totalLines} lines`;
-    lineCountEl.textContent = countText;
+    const prodLabel =
+      summary.totalProducts === 1 ? "1 product" : `${summary.totalProducts} products`;
+    lineCountEl.textContent = `${prodLabel} · ${formatNumber(summary.totalQty)} qty`;
     subtotalEl.textContent = formatNumber(summary.subtotal);
 
     discountFeedbackEl.classList.remove("is-active", "is-over");
@@ -753,7 +763,11 @@
       rows.push("(No entries)");
     }
     rows.push("----------------");
-    rows.push(`Subtotal: ${formatNumber(summary.subtotal)}`);
+    const prodLabel =
+      summary.totalProducts === 1 ? "1 product" : `${summary.totalProducts} products`;
+    rows.push(
+      `Subtotal (${prodLabel}, ${formatNumber(summary.totalQty)} qty): ${formatNumber(summary.subtotal)}`
+    );
     if (summary.hasDiscount) {
       rows.push(
         `Discount (${formatNumber(summary.discountPercent, 2)}%): -${formatNumber(summary.discountAmount)}`

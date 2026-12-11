@@ -176,16 +176,16 @@ input {
 /* Main scroll area */
 .lines-area {
   flex: 1;
-  padding: 12px 12px 18px;
+  padding: 10px 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .lines-list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 7px;
 }
 
 /* Individual line card with swipe-to-delete */
@@ -208,7 +208,7 @@ input {
   top: 0;
   right: 0;
   bottom: 0;
-  width: 144px;
+  width: 132px;
   display: flex;
   z-index: 1;
   visibility: hidden;
@@ -259,7 +259,7 @@ input {
   position: relative;
   z-index: 2;
   background: var(--surface);
-  padding: 9px 10px 8px;
+  padding: 6px 9px 6px;
   touch-action: pan-y;
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
@@ -288,16 +288,16 @@ input {
 .num-input {
   width: 100%;
   min-width: 0;
-  height: 46px;
-  padding: 0 10px;
+  height: 36px;
+  padding: 0 9px;
   border: 1.5px solid var(--border);
-  border-radius: var(--radius-input);
+  border-radius: 8px;
   background: var(--surface-muted);
   color: var(--text);
   /* >= 16px prevents iOS Safari auto-zoom on focus */
   font-size: 16px;
   font-weight: 600;
-  text-align: right;
+  text-align: left;
   font-variant-numeric: tabular-nums;
   outline: none;
   touch-action: pan-y;
@@ -307,7 +307,7 @@ input {
 .num-input::placeholder {
   color: var(--text-subtle);
   font-weight: 500;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .num-input:focus {
@@ -326,11 +326,11 @@ input {
 /* Operator cycle button */
 .op-btn {
   flex-shrink: 0;
-  width: 46px;
-  height: 46px;
+  width: 36px;
+  height: 36px;
   border: none;
-  border-radius: var(--radius-input);
-  font-size: 1.25rem;
+  border-radius: 8px;
+  font-size: 1.1rem;
   font-weight: 800;
   line-height: 1;
   display: inline-flex;
@@ -376,13 +376,13 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 6px;
-  padding: 3px 4px 0 23px;
+  margin-top: 4px;
+  padding: 2px 2px 0 23px;
   font-variant-numeric: tabular-nums;
 }
 
 .line-formula {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -390,7 +390,7 @@ input {
 }
 
 .line-total {
-  font-size: 0.96rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--text);
   white-space: nowrap;
@@ -410,12 +410,12 @@ input {
 
 .add-line-btn {
   width: 100%;
-  height: 44px;
+  height: 38px;
   border: 1.5px dashed var(--border);
   background: var(--surface);
   color: var(--primary);
-  border-radius: var(--radius-card);
-  font-size: 0.95rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -458,17 +458,17 @@ input {
   background: var(--surface);
   border-top: 1px solid var(--border);
   box-shadow: var(--shadow-footer);
-  padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 12px calc(9px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 6px;
 }
 
 .summary-subtotal {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -481,9 +481,9 @@ input {
 }
 
 .count-pill {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  padding: 2px 7px;
+  padding: 1px 7px;
   border-radius: 999px;
   background: var(--surface-muted);
   border: 1px solid var(--border);
@@ -491,7 +491,7 @@ input {
 }
 
 .summary-amount {
-  font-size: 1rem;
+  font-size: 0.94rem;
   font-weight: 700;
   color: var(--text);
 }
@@ -500,29 +500,30 @@ input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .discount-control {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex: 1;
-  max-width: 215px;
+  max-width: 190px;
 }
 
 .discount-control .op-btn {
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
+  font-size: 1rem;
 }
 
 .discount-input {
-  height: 42px;
-  padding: 0 9px;
+  height: 34px;
+  padding: 0 8px;
 }
 
 .discount-feedback {
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-muted);
   text-align: right;
@@ -542,19 +543,19 @@ input {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding-top: 8px;
+  padding-top: 6px;
   border-top: 1px solid var(--border);
   font-variant-numeric: tabular-nums;
 }
 
 .total-label {
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--text);
 }
 
 .total-amount {
-  font-size: 1.55rem;
+  font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--primary);
@@ -568,7 +569,7 @@ input {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(175px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(130px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 50;
   display: inline-flex;
