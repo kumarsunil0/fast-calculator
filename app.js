@@ -206,10 +206,13 @@
   let state = loadState();
   let undoSnapshot = null;
   let toastTimer = null;
+  let isDiscountOpen = false;
 
   const linesContainer = document.getElementById("lines-container");
   const addLineBtn = document.getElementById("add-line-btn");
   const lineCountEl = document.getElementById("line-count");
+  const discountToggleBtn = document.getElementById("discount-toggle-btn");
+  const discountRow = document.getElementById("discount-row");
   const subtotalEl = document.getElementById("subtotal-value");
   const discountModeBtn = document.getElementById("discount-mode-btn");
   const discountInput = document.getElementById("discount-input");
@@ -688,6 +691,17 @@
     saveState();
   }
 
+  function setDiscountOpen(open, focusInput = false) {
+    isDiscountOpen = Boolean(open);
+    discountRow.hidden = !isDiscountOpen;
+    discountToggleBtn.classList.toggle("is-open", isDiscountOpen);
+    discountToggleBtn.setAttribute("aria-expanded", String(isDiscountOpen));
+    if (isDiscountOpen && focusInput) {
+      discountInput.focus();
+      discountInput.select();
+    }
+  }
+
   function updateDiscountControls() {
     const isPct = state.discountMode === "pct";
     discountModeBtn.dataset.mode = state.discountMode;
@@ -715,6 +729,13 @@
       summary.totalProducts === 1 ? "1 product" : `${summary.totalProducts} products`;
     lineCountEl.textContent = `${prodLabel} · ${formatNumber(summary.totalQty)} qty`;
     subtotalEl.textContent = formatNumber(summary.subtotal);
+
+    discountToggleBtn.classList.toggle("has-discount", summary.hasDiscount);
+    if (summary.hasDiscount) {
+      discountToggleBtn.textContent = `−${formatNumber(summary.discountAmount)} (${formatNumber(summary.discountPercent, 2)}% off)`;
+    } else {
+      discountToggleBtn.textContent = isDiscountOpen ? "Discount" : "+ Discount";
+    }
 
     discountFeedbackEl.classList.remove("is-active", "is-over");
     if (!summary.hasDiscount) {
@@ -850,6 +871,7 @@
     };
 
     state = defaultState();
+    setDiscountOpen(false);
     updateDiscountControls();
     renderLines();
     saveState();
@@ -907,6 +929,11 @@
     }
   });
 
+  discountToggleBtn.addEventListener("click", () => {
+    setDiscountOpen(!isDiscountOpen, !isDiscountOpen);
+    updateSummary();
+  });
+
   discountModeBtn.addEventListener("click", () => {
     state.discountMode = nextDiscountMode(state.discountMode);
     updateDiscountControls();
@@ -946,6 +973,7 @@
   });
 
   // Initialize UI
+  setDiscountOpen(false);
   updateDiscountControls();
   renderLines();
 

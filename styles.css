@@ -90,8 +90,8 @@ input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+  gap: 8px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -99,59 +99,60 @@ input {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .brand-icon {
   display: block;
-  border-radius: 7px;
+  border-radius: 6px;
   flex-shrink: 0;
 }
 
 .brand-text {
   display: flex;
-  flex-direction: column;
-  line-height: 1.1;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1;
 }
 
 .brand-text h1 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .brand-sub {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
   color: var(--text-muted);
-  margin-top: 2px;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border);
   background: var(--surface-muted);
   color: var(--text);
-  border-radius: 10px;
+  border-radius: 8px;
   cursor: pointer;
   transition: transform 0.1s ease, background-color 0.15s ease,
     border-color 0.15s ease;
 }
 
 .icon-btn svg {
-  width: 19px;
-  height: 19px;
+  width: 16px;
+  height: 16px;
 }
 
 .icon-btn:active {
@@ -477,32 +478,68 @@ input {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 0.82rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.summary-label {
-  display: inline-flex;
+.summary-meta {
+  display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.summary-label {
   font-weight: 600;
 }
 
 .count-pill {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
-  padding: 1px 7px;
+  padding: 2px 6px;
   border-radius: 999px;
   background: var(--surface-muted);
   border: 1px solid var(--border);
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.discount-toggle-btn {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease, transform 0.1s ease;
+}
+
+.discount-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.discount-toggle-btn.is-open {
+  border-color: var(--primary);
+}
+
+.discount-toggle-btn.has-discount {
+  background: var(--op-pct-bg);
+  color: var(--op-pct-fg);
+  border-color: transparent;
 }
 
 .summary-amount {
   font-size: 0.94rem;
   font-weight: 700;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .summary-discount {
@@ -510,6 +547,10 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.summary-discount[hidden] {
+  display: none;
 }
 
 .discount-control {

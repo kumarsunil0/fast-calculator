@@ -40,12 +40,12 @@
             src="./icons/icon.svg"
             alt=""
             class="brand-icon"
-            width="28"
-            height="28"
+            width="22"
+            height="22"
           />
           <div class="brand-text">
             <h1>FastCalc</h1>
-            <span class="brand-sub">× &nbsp;% &nbsp;−</span>
+            <span class="brand-sub">× % −</span>
           </div>
         </div>
         <div class="header-actions">
@@ -147,13 +147,23 @@
 
       <footer class="summary-bar" aria-label="Totals and discount summary">
         <div class="summary-subtotal">
-          <span class="summary-label">
-            Subtotal <span id="line-count" class="count-pill">0 products · 0 qty</span>
-          </span>
+          <div class="summary-meta">
+            <span class="summary-label">Subtotal</span>
+            <span id="line-count" class="count-pill">0 products · 0 qty</span>
+            <button
+              type="button"
+              id="discount-toggle-btn"
+              class="discount-toggle-btn"
+              aria-expanded="false"
+              aria-controls="discount-row"
+            >
+              + Discount
+            </button>
+          </div>
           <span id="subtotal-value" class="summary-amount">0</span>
         </div>
 
-        <div class="summary-discount">
+        <div id="discount-row" class="summary-discount" hidden>
           <div class="discount-control">
             <button
               type="button"
