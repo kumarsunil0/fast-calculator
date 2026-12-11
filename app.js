@@ -950,10 +950,32 @@
 
     const items = [];
     state.lines.forEach((line) => {
+      const amount = parseNumber(line.amount);
+      const value = parseNumber(line.value);
       const res = calcLine(line);
-      if (res.hasAmount) {
-        items.push({ formula: res.formula, total: res.total });
+      if (!res.hasAmount || amount === null) return;
+
+      let qty = 1;
+      let note = "";
+      if (line.op === "mul") {
+        qty = value !== null ? value : 1;
+      } else if (line.op === "pct" && value !== null) {
+        const less = roundCalc(amount * (value / 100));
+        note = `${formatNumber(value)}% Discount (${formatNumber(less)} Rupees Less)`;
+      } else if (line.op === "sub" && value !== null) {
+        const pctOff = amount !== 0 ? roundCalc((value / amount) * 100) : 0;
+        note =
+          amount !== 0
+            ? `${formatNumber(value)} Rupees Less (${formatNumber(pctOff, 2)}% Discount)`
+            : `${formatNumber(value)} Rupees Less`;
       }
+
+      items.push({
+        rate: formatNumber(amount),
+        qty,
+        note,
+        total: res.total,
+      });
     });
 
     try {
@@ -966,6 +988,7 @@
           totalQty: summary.totalQty,
           subtotal: summary.subtotal,
           hasDiscount: summary.hasDiscount,
+          discountMode: state.discountMode,
           discountAmount: summary.discountAmount,
           discountPercent: summary.discountPercent,
           finalTotal: summary.finalTotal,

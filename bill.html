@@ -24,7 +24,7 @@
       }
 
       .toolbar {
-        max-width: 440px;
+        max-width: 460px;
         margin: 0 auto;
         padding: 12px 16px 6px;
         display: flex;
@@ -58,9 +58,9 @@
       }
 
       .receipt {
-        max-width: 440px;
+        max-width: 460px;
         margin: 8px auto 32px;
-        padding: 20px 18px 24px;
+        padding: 20px 16px 24px;
         background: #ffffff;
         color: #000000;
         border: 1px solid #d4d4d8;
@@ -86,14 +86,23 @@
         color: #222222;
       }
 
+      .bill-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 48px 86px;
+        gap: 8px;
+        align-items: baseline;
+      }
+
       .cols-head {
-        display: flex;
-        justify-content: space-between;
         padding: 10px 0 6px;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: 700;
         text-transform: uppercase;
         border-bottom: 1px solid #000000;
+      }
+
+      .col-right {
+        text-align: right;
       }
 
       .items-list {
@@ -101,23 +110,36 @@
         border-bottom: 1.5px dashed #000000;
       }
 
-      .item-row {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 12px;
+      .item-block {
         padding: 5px 0;
+      }
+
+      .item-row {
         font-size: 0.92rem;
-        line-height: 1.4;
+        line-height: 1.35;
       }
 
       .item-desc {
         word-break: break-word;
       }
 
+      .item-qty {
+        text-align: right;
+        white-space: nowrap;
+      }
+
       .item-amt {
+        text-align: right;
         font-weight: 700;
         white-space: nowrap;
+      }
+
+      .item-note {
+        margin-top: 2px;
+        padding-left: 18px;
+        font-size: 0.78rem;
+        color: #222222;
+        line-height: 1.3;
       }
 
       .empty-msg {
@@ -134,11 +156,21 @@
         gap: 6px;
       }
 
-      .total-row {
+      .subtotal-row {
+        font-size: 0.9rem;
+      }
+
+      .discount-row {
         display: flex;
         justify-content: space-between;
+        align-items: baseline;
         gap: 12px;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
+      }
+
+      .discount-amt {
+        white-space: nowrap;
+        font-weight: 700;
       }
 
       .grand-row {
@@ -166,7 +198,7 @@
       }
 
       .status-note {
-        max-width: 440px;
+        max-width: 460px;
         margin: 0 auto 12px;
         text-align: center;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -207,9 +239,10 @@
         <div id="bill-counts" class="receipt-meta"></div>
       </div>
 
-      <div class="cols-head">
-        <span>Item / Details</span>
-        <span>Amount</span>
+      <div class="bill-grid cols-head">
+        <span>Item / Rate</span>
+        <span class="col-right">Qty</span>
+        <span class="col-right">Amount</span>
       </div>
 
       <div id="items-list" class="items-list"></div>
@@ -264,36 +297,41 @@
             if (amount === null) continue;
 
             totalProducts += 1;
+            const rate = formatNumber(amount);
+            let qty = 1;
             let total = roundCalc(amount);
-            let formula = formatNumber(amount);
+            let note = "";
 
             if (line.op === "mul") {
-              totalQty = roundCalc(totalQty + (value !== null ? value : 1));
+              qty = value !== null ? value : 1;
+              totalQty = roundCalc(totalQty + qty);
               if (value !== null) {
                 total = roundCalc(amount * value);
-                formula = `${formatNumber(amount)} × ${formatNumber(value)}`;
               }
             } else if (line.op === "pct") {
+              qty = 1;
               totalQty = roundCalc(totalQty + 1);
               if (value !== null) {
                 const less = roundCalc(amount * (value / 100));
                 total = roundCalc(amount - less);
-                formula = `${formatNumber(amount)} − ${formatNumber(value)}% (−${formatNumber(less)})`;
+                note = `${formatNumber(value)}% Discount (${formatNumber(less)} Rupees Less)`;
               }
             } else if (line.op === "sub") {
+              qty = 1;
               totalQty = roundCalc(totalQty + 1);
               if (value !== null) {
                 total = roundCalc(amount - value);
                 const pctOff =
                   amount !== 0 ? roundCalc((value / amount) * 100) : 0;
-                const pctText =
-                  amount !== 0 ? ` (${formatNumber(pctOff, 2)}% off)` : "";
-                formula = `${formatNumber(amount)} − ${formatNumber(value)}${pctText}`;
+                note =
+                  amount !== 0
+                    ? `${formatNumber(value)} Rupees Less (${formatNumber(pctOff, 2)}% Discount)`
+                    : `${formatNumber(value)} Rupees Less`;
               }
             }
 
             subtotal = roundCalc(subtotal + total);
-            items.push({ formula, total });
+            items.push({ rate, qty, note, total });
           }
 
           const rawDisc = parseNumber(discountValue);
@@ -322,6 +360,7 @@
             totalQty,
             subtotal,
             hasDiscount,
+            discountMode,
             discountAmount,
             discountPercent,
             finalTotal,
@@ -333,7 +372,13 @@
             const previewRaw = localStorage.getItem(PREVIEW_KEY);
             if (previewRaw) {
               const parsed = JSON.parse(previewRaw);
-              if (parsed && Array.isArray(parsed.items)) return parsed;
+              if (
+                parsed &&
+                Array.isArray(parsed.items) &&
+                (parsed.items.length === 0 || "qty" in parsed.items[0])
+              ) {
+                return parsed;
+              }
             }
           } catch (e) {}
 
@@ -376,35 +421,68 @@
           itemsListEl.appendChild(empty);
         } else {
           data.items.forEach((item, idx) => {
+            const block = document.createElement("div");
+            block.className = "item-block";
+
             const row = document.createElement("div");
-            row.className = "item-row";
+            row.className = "bill-grid item-row";
 
             const desc = document.createElement("span");
             desc.className = "item-desc";
-            desc.textContent = `${idx + 1}. ${item.formula}`;
+            desc.textContent = `${idx + 1}. ${item.rate}`;
+
+            const qty = document.createElement("span");
+            qty.className = "item-qty";
+            qty.textContent = formatNumber(item.qty);
 
             const amt = document.createElement("span");
             amt.className = "item-amt";
             amt.textContent = formatNumber(item.total);
 
             row.appendChild(desc);
+            row.appendChild(qty);
             row.appendChild(amt);
-            itemsListEl.appendChild(row);
+            block.appendChild(row);
+
+            if (item.note) {
+              const noteEl = document.createElement("div");
+              noteEl.className = "item-note";
+              noteEl.textContent = item.note;
+              block.appendChild(noteEl);
+            }
+
+            itemsListEl.appendChild(block);
           });
         }
 
         const subRow = document.createElement("div");
-        subRow.className = "total-row";
-        subRow.innerHTML = "<span>Subtotal</span><span></span>";
-        subRow.lastElementChild.textContent = formatNumber(data.subtotal);
+        subRow.className = "bill-grid subtotal-row";
+        const subLbl = document.createElement("span");
+        subLbl.textContent = `Subtotal (${prodLabel})`;
+        const subQty = document.createElement("span");
+        subQty.className = "col-right";
+        subQty.textContent = formatNumber(data.totalQty);
+        const subVal = document.createElement("span");
+        subVal.className = "col-right";
+        subVal.textContent = formatNumber(data.subtotal);
+        subRow.appendChild(subLbl);
+        subRow.appendChild(subQty);
+        subRow.appendChild(subVal);
         totalsEl.appendChild(subRow);
 
+        let discountText = "";
         if (data.hasDiscount) {
           const discRow = document.createElement("div");
-          discRow.className = "total-row";
+          discRow.className = "discount-row";
           const lbl = document.createElement("span");
-          lbl.textContent = `Discount (${formatNumber(data.discountPercent, 2)}% off)`;
+          if (data.discountMode === "sub") {
+            discountText = `Discount: ${formatNumber(data.discountAmount)} Rupees Less (${formatNumber(data.discountPercent, 2)}% Discount)`;
+          } else {
+            discountText = `Discount: ${formatNumber(data.discountPercent, 2)}% Discount (${formatNumber(data.discountAmount)} Rupees Less)`;
+          }
+          lbl.textContent = discountText;
           const val = document.createElement("span");
+          val.className = "discount-amt";
           val.textContent = `−${formatNumber(data.discountAmount)}`;
           discRow.appendChild(lbl);
           discRow.appendChild(val);
@@ -428,13 +506,18 @@
             lines.push("(No items)");
           } else {
             data.items.forEach((item, idx) => {
-              lines.push(`${idx + 1}. ${item.formula} = ${formatNumber(item.total)}`);
+              const notePart = item.note ? ` [${item.note}]` : "";
+              lines.push(
+                `${idx + 1}. ${item.rate} | Qty: ${formatNumber(item.qty)}${notePart} = ${formatNumber(item.total)}`
+              );
             });
           }
           lines.push("------------------------");
-          lines.push(`Subtotal (${prodLabel}, ${formatNumber(data.totalQty)} qty): ${formatNumber(data.subtotal)}`);
+          lines.push(
+            `Subtotal (${prodLabel}, ${formatNumber(data.totalQty)} qty): ${formatNumber(data.subtotal)}`
+          );
           if (data.hasDiscount) {
-            lines.push(`Discount (${formatNumber(data.discountPercent, 2)}% off): -${formatNumber(data.discountAmount)}`);
+            lines.push(`${discountText}: -${formatNumber(data.discountAmount)}`);
           }
           lines.push(`TOTAL: ${formatNumber(data.finalTotal)}`);
           return lines.join("\n");
