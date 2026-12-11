@@ -1,4 +1,4 @@
-const CACHE_NAME = "fastcalc-v4";
+const CACHE_NAME = "fastcalc-v5";
 const ASSETS = [
   "./",
   "./index.html",

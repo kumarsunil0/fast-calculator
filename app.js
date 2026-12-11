@@ -73,13 +73,14 @@
     const value = parseNumber(line.value);
 
     if (amount === null) {
-      return { total: 0, formula: "", hasAmount: false };
+      return { total: 0, formula: "", subDetail: "", hasAmount: false };
     }
 
     if (value === null) {
       return {
         total: roundCalc(amount),
         formula: formatNumber(amount),
+        subDetail: "",
         hasAmount: true,
       };
     }
@@ -90,6 +91,7 @@
       return {
         total,
         formula: `${formatNumber(amount)} − ${formatNumber(value)}% (−${formatNumber(less)})`,
+        subDetail: `−${formatNumber(less)} (${formatNumber(value)}% off)`,
         hasAmount: true,
       };
     }
@@ -98,10 +100,15 @@
       const total = roundCalc(amount - value);
       const pctOff = amount !== 0 ? roundCalc((value / amount) * 100) : 0;
       const pctText = amount !== 0 ? ` (${formatNumber(pctOff, 2)}% off)` : "";
+      const subDetail =
+        amount !== 0
+          ? `${formatNumber(pctOff, 2)}% off (−${formatNumber(value)})`
+          : `−${formatNumber(value)}`;
       return {
         total,
         pctOff,
         formula: `${formatNumber(amount)} − ${formatNumber(value)}${pctText}`,
+        subDetail,
         hasAmount: true,
       };
     }
@@ -111,6 +118,7 @@
     return {
       total,
       formula: `${formatNumber(amount)} × ${formatNumber(value)}`,
+      subDetail: "",
       hasAmount: true,
     };
   }
@@ -335,10 +343,10 @@
             placeholder="${meta.placeholder}"
             aria-label="Line ${index + 1} ${meta.label} value"
           />
-        </div>
-        <div class="line-result-row">
-          <span class="line-formula"></span>
           <span class="line-total"></span>
+        </div>
+        <div class="line-result-row" hidden>
+          <span class="line-formula"></span>
         </div>
       </div>
     `;
@@ -571,18 +579,27 @@
   }
 
   function updateLineDisplay(card, line) {
+    const resultRow = card.querySelector(".line-result-row");
     const formulaEl = card.querySelector(".line-formula");
     const totalEl = card.querySelector(".line-total");
     const res = calcLine(line);
 
     if (!res.hasAmount) {
-      formulaEl.textContent = "Enter amount";
+      resultRow.hidden = true;
+      formulaEl.textContent = "";
       totalEl.textContent = "= 0";
       totalEl.classList.remove("is-negative");
       return;
     }
 
-    formulaEl.textContent = res.formula;
+    if (res.subDetail) {
+      formulaEl.textContent = res.subDetail;
+      resultRow.hidden = false;
+    } else {
+      formulaEl.textContent = "";
+      resultRow.hidden = true;
+    }
+
     totalEl.textContent = `= ${formatNumber(res.total)}`;
     totalEl.classList.toggle("is-negative", res.total < 0);
   }
