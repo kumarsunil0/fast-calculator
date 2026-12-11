@@ -207,6 +207,7 @@
   let undoSnapshot = null;
   let toastTimer = null;
   let isDiscountOpen = false;
+  let baseViewportHeight = window.innerHeight || 0;
 
   const appShell = document.querySelector(".app-shell");
   const linesContainer = document.getElementById("lines-container");
@@ -701,11 +702,16 @@
       return;
     }
 
-    const kbOpen = vv.height < window.innerHeight - 100;
-    document.documentElement.classList.toggle("is-keyboard-open", kbOpen);
-    appShell.style.height = `${Math.round(vv.height)}px`;
+    const currentMax = Math.max(baseViewportHeight, window.innerHeight);
+    const kbOpen = vv.height < currentMax - 100;
+    if (!kbOpen) {
+      baseViewportHeight = Math.max(window.innerHeight, vv.height);
+    }
 
-    if (vv.offsetTop > 0) {
+    document.documentElement.classList.toggle("is-keyboard-open", kbOpen);
+    appShell.style.height = kbOpen ? `${Math.round(vv.height)}px` : "";
+
+    if (vv.offsetTop > 0 || window.scrollY > 0) {
       window.scrollTo(0, 0);
     }
     appShell.style.transform =
@@ -733,8 +739,9 @@
       }
       discountInput.select();
       syncVisualViewport();
-      setTimeout(syncVisualViewport, 150);
-      setTimeout(syncVisualViewport, 350);
+      setTimeout(syncVisualViewport, 100);
+      setTimeout(syncVisualViewport, 250);
+      setTimeout(syncVisualViewport, 450);
     }
   }
 
@@ -1031,7 +1038,10 @@
   // Register Service Worker for offline PWA support
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker
+        .register("./sw.js", { updateViaCache: "none" })
+        .then((reg) => reg.update().catch(() => {}))
+        .catch(() => {});
     });
   }
 })(typeof globalThis !== "undefined" ? globalThis : window);
