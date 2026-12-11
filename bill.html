@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bill Print Preview — FastCalc</title>
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #ffffff;
+        color: #000000;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .toolbar {
+        max-width: 440px;
+        margin: 0 auto;
+        padding: 12px 16px 6px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+      }
+
+      .tool-btn {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1px solid #d4d4d8;
+        background: #ffffff;
+        color: #000000;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .tool-btn-primary {
+        background: #000000;
+        border-color: #000000;
+        color: #ffffff;
+      }
+
+      .tool-btn:active {
+        opacity: 0.8;
+      }
+
+      .receipt {
+        max-width: 440px;
+        margin: 8px auto 32px;
+        padding: 20px 18px 24px;
+        background: #ffffff;
+        color: #000000;
+        border: 1px solid #d4d4d8;
+      }
+
+      .receipt-head {
+        text-align: center;
+        padding-bottom: 12px;
+        border-bottom: 1.5px dashed #000000;
+      }
+
+      .receipt-title {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .receipt-meta {
+        margin-top: 5px;
+        font-size: 0.8rem;
+        color: #222222;
+      }
+
+      .cols-head {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        border-bottom: 1px solid #000000;
+      }
+
+      .items-list {
+        padding: 8px 0;
+        border-bottom: 1.5px dashed #000000;
+      }
+
+      .item-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 5px 0;
+        font-size: 0.92rem;
+        line-height: 1.4;
+      }
+
+      .item-desc {
+        word-break: break-word;
+      }
+
+      .item-amt {
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .empty-msg {
+        margin: 14px 0;
+        text-align: center;
+        font-size: 0.9rem;
+        color: #333333;
+      }
+
+      .totals {
+        padding-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .total-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.9rem;
+      }
+
+      .grand-row {
+        margin-top: 6px;
+        padding-top: 10px;
+        border-top: 2px solid #000000;
+        border-bottom: 2px solid #000000;
+        padding-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 1.15rem;
+        font-weight: 800;
+      }
+
+      .grand-amt {
+        font-size: 1.35rem;
+      }
+
+      .receipt-foot {
+        margin-top: 16px;
+        text-align: center;
+        font-size: 0.82rem;
+        color: #222222;
+      }
+
+      .status-note {
+        max-width: 440px;
+        margin: 0 auto 12px;
+        text-align: center;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #000000;
+      }
+
+      @media print {
+        .no-print {
+          display: none !important;
+        }
+        .receipt {
+          margin: 0 auto;
+          padding: 8px 4px;
+          border: none;
+          max-width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar no-print">
+      <button type="button" id="copy-btn" class="tool-btn">Copy Text</button>
+      <button type="button" id="print-btn" class="tool-btn tool-btn-primary">
+        Print Bill
+      </button>
+      <button type="button" id="close-btn" class="tool-btn">Close</button>
+    </div>
+
+    <div id="status-note" class="status-note no-print" hidden></div>
+
+    <main class="receipt" aria-label="Printable bill">
+      <div class="receipt-head">
+        <h1 class="receipt-title">Bill Summary</h1>
+        <div id="bill-date" class="receipt-meta"></div>
+        <div id="bill-counts" class="receipt-meta"></div>
+      </div>
+
+      <div class="cols-head">
+        <span>Item / Details</span>
+        <span>Amount</span>
+      </div>
+
+      <div id="items-list" class="items-list"></div>
+
+      <div id="totals" class="totals"></div>
+
+      <div class="receipt-foot">Thank you!</div>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        const PREVIEW_KEY = "fastcalc_bill_preview";
+        const STATE_KEY = "fastcalc_state_v1";
+
+        function roundCalc(num) {
+          if (!Number.isFinite(num)) return 0;
+          return Math.round((num + Number.EPSILON) * 1e6) / 1e6;
+        }
+
+        function parseNumber(str) {
+          if (typeof str !== "string") return null;
+          const trimmed = str.trim();
+          if (!trimmed || trimmed === "." || trimmed === "-") return null;
+          const n = Number(trimmed);
+          return Number.isFinite(n) ? n : null;
+        }
+
+        function formatNumber(num, maxDecimals = 4) {
+          if (!Number.isFinite(num)) return "0";
+          const cleaned = Math.abs(num) < 1e-9 ? 0 : roundCalc(num);
+          return new Intl.NumberFormat(undefined, {
+            maximumFractionDigits: maxDecimals,
+          }).format(cleaned);
+        }
+
+        function computeFromRawState(raw) {
+          const lines = Array.isArray(raw && raw.lines) ? raw.lines : [];
+          const discountMode = raw && raw.discountMode === "pct" ? "pct" : "sub";
+          const discountValue =
+            raw && typeof raw.discountValue === "string" ? raw.discountValue : "";
+
+          let subtotal = 0;
+          let totalProducts = 0;
+          let totalQty = 0;
+          const items = [];
+
+          for (const line of lines) {
+            const amount = parseNumber(String(line.amount || ""));
+            const value = parseNumber(String(line.value || ""));
+            if (amount === null) continue;
+
+            totalProducts += 1;
+            let total = roundCalc(amount);
+            let formula = formatNumber(amount);
+
+            if (line.op === "mul") {
+              totalQty = roundCalc(totalQty + (value !== null ? value : 1));
+              if (value !== null) {
+                total = roundCalc(amount * value);
+                formula = `${formatNumber(amount)} × ${formatNumber(value)}`;
+              }
+            } else if (line.op === "pct") {
+              totalQty = roundCalc(totalQty + 1);
+              if (value !== null) {
+                const less = roundCalc(amount * (value / 100));
+                total = roundCalc(amount - less);
+                formula = `${formatNumber(amount)} − ${formatNumber(value)}% (−${formatNumber(less)})`;
+              }
+            } else if (line.op === "sub") {
+              totalQty = roundCalc(totalQty + 1);
+              if (value !== null) {
+                total = roundCalc(amount - value);
+                const pctOff =
+                  amount !== 0 ? roundCalc((value / amount) * 100) : 0;
+                const pctText =
+                  amount !== 0 ? ` (${formatNumber(pctOff, 2)}% off)` : "";
+                formula = `${formatNumber(amount)} − ${formatNumber(value)}${pctText}`;
+              }
+            }
+
+            subtotal = roundCalc(subtotal + total);
+            items.push({ formula, total });
+          }
+
+          const rawDisc = parseNumber(discountValue);
+          let discountAmount = 0;
+          let discountPercent = 0;
+          const hasDiscount = rawDisc !== null && rawDisc > 0;
+
+          if (hasDiscount) {
+            if (discountMode === "pct") {
+              discountPercent = rawDisc;
+              discountAmount = roundCalc(subtotal * (discountPercent / 100));
+            } else {
+              discountAmount = rawDisc;
+              discountPercent =
+                subtotal !== 0
+                  ? roundCalc((discountAmount / subtotal) * 100)
+                  : 0;
+            }
+          }
+
+          const finalTotal = roundCalc(subtotal - discountAmount);
+          return {
+            createdAt: new Date().toISOString(),
+            items,
+            totalProducts,
+            totalQty,
+            subtotal,
+            hasDiscount,
+            discountAmount,
+            discountPercent,
+            finalTotal,
+          };
+        }
+
+        function loadBillData() {
+          try {
+            const previewRaw = localStorage.getItem(PREVIEW_KEY);
+            if (previewRaw) {
+              const parsed = JSON.parse(previewRaw);
+              if (parsed && Array.isArray(parsed.items)) return parsed;
+            }
+          } catch (e) {}
+
+          try {
+            const stateRaw = localStorage.getItem(STATE_KEY);
+            if (stateRaw) {
+              return computeFromRawState(JSON.parse(stateRaw));
+            }
+          } catch (e) {}
+
+          return computeFromRawState({ lines: [] });
+        }
+
+        const data = loadBillData();
+        const dateEl = document.getElementById("bill-date");
+        const countsEl = document.getElementById("bill-counts");
+        const itemsListEl = document.getElementById("items-list");
+        const totalsEl = document.getElementById("totals");
+        const statusNoteEl = document.getElementById("status-note");
+
+        const dt = data.createdAt ? new Date(data.createdAt) : new Date();
+        dateEl.textContent = dt.toLocaleString(undefined, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        });
+
+        const prodLabel =
+          data.totalProducts === 1
+            ? "1 product"
+            : `${data.totalProducts} products`;
+        countsEl.textContent = `${prodLabel} · ${formatNumber(data.totalQty)} qty`;
+
+        if (!data.items || data.items.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty-msg";
+          empty.textContent = "No items entered yet.";
+          itemsListEl.appendChild(empty);
+        } else {
+          data.items.forEach((item, idx) => {
+            const row = document.createElement("div");
+            row.className = "item-row";
+
+            const desc = document.createElement("span");
+            desc.className = "item-desc";
+            desc.textContent = `${idx + 1}. ${item.formula}`;
+
+            const amt = document.createElement("span");
+            amt.className = "item-amt";
+            amt.textContent = formatNumber(item.total);
+
+            row.appendChild(desc);
+            row.appendChild(amt);
+            itemsListEl.appendChild(row);
+          });
+        }
+
+        const subRow = document.createElement("div");
+        subRow.className = "total-row";
+        subRow.innerHTML = "<span>Subtotal</span><span></span>";
+        subRow.lastElementChild.textContent = formatNumber(data.subtotal);
+        totalsEl.appendChild(subRow);
+
+        if (data.hasDiscount) {
+          const discRow = document.createElement("div");
+          discRow.className = "total-row";
+          const lbl = document.createElement("span");
+          lbl.textContent = `Discount (${formatNumber(data.discountPercent, 2)}% off)`;
+          const val = document.createElement("span");
+          val.textContent = `−${formatNumber(data.discountAmount)}`;
+          discRow.appendChild(lbl);
+          discRow.appendChild(val);
+          totalsEl.appendChild(discRow);
+        }
+
+        const grandRow = document.createElement("div");
+        grandRow.className = "grand-row";
+        const grandLbl = document.createElement("span");
+        grandLbl.textContent = "TOTAL";
+        const grandVal = document.createElement("span");
+        grandVal.className = "grand-amt";
+        grandVal.textContent = formatNumber(data.finalTotal);
+        grandRow.appendChild(grandLbl);
+        grandRow.appendChild(grandVal);
+        totalsEl.appendChild(grandRow);
+
+        function buildPlainText() {
+          const lines = ["BILL SUMMARY", dateEl.textContent, "------------------------"];
+          if (!data.items || data.items.length === 0) {
+            lines.push("(No items)");
+          } else {
+            data.items.forEach((item, idx) => {
+              lines.push(`${idx + 1}. ${item.formula} = ${formatNumber(item.total)}`);
+            });
+          }
+          lines.push("------------------------");
+          lines.push(`Subtotal (${prodLabel}, ${formatNumber(data.totalQty)} qty): ${formatNumber(data.subtotal)}`);
+          if (data.hasDiscount) {
+            lines.push(`Discount (${formatNumber(data.discountPercent, 2)}% off): -${formatNumber(data.discountAmount)}`);
+          }
+          lines.push(`TOTAL: ${formatNumber(data.finalTotal)}`);
+          return lines.join("\n");
+        }
+
+        document.getElementById("print-btn").addEventListener("click", () => {
+          window.print();
+        });
+
+        document.getElementById("copy-btn").addEventListener("click", async () => {
+          const text = buildPlainText();
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(text);
+            } else {
+              const ta = document.createElement("textarea");
+              ta.value = text;
+              ta.setAttribute("readonly", "");
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+            }
+            statusNoteEl.textContent = "Bill copied to clipboard!";
+            statusNoteEl.hidden = false;
+            setTimeout(() => {
+              statusNoteEl.hidden = true;
+            }, 2000);
+          } catch (e) {}
+        });
+
+        document.getElementById("close-btn").addEventListener("click", () => {
+          window.close();
+          if (!window.closed && window.history.length > 1) {
+            window.history.back();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -10,6 +10,7 @@
 
   const DISCOUNT_MODES = ["sub", "pct"];
   const STORAGE_KEY = "fastcalc_state_v1";
+  const PREVIEW_KEY = "fastcalc_bill_preview";
   const THEME_KEY = "fastcalc_theme";
 
   function roundCalc(num) {
@@ -221,12 +222,6 @@
   const discountFeedbackEl = document.getElementById("discount-feedback");
   const finalTotalEl = document.getElementById("final-total-value");
   const previewBtn = document.getElementById("preview-btn");
-  const previewModal = document.getElementById("preview-modal");
-  const billDateEl = document.getElementById("bill-date");
-  const billMetaEl = document.getElementById("bill-meta");
-  const billBodyEl = document.getElementById("bill-body");
-  const previewCopyBtn = document.getElementById("preview-copy-btn");
-  const previewCloseBtn = document.getElementById("preview-close-btn");
   const themeBtn = document.getElementById("theme-btn");
   const shareBtn = document.getElementById("share-btn");
   const clearBtn = document.getElementById("clear-btn");
@@ -947,105 +942,41 @@
 
   function openBillPreview() {
     closeAllSwipes();
-    if (document.activeElement && typeof document.activeElement.blur === "function") {
-      document.activeElement.blur();
-    }
-
     const summary = calcSummary(
       state.lines,
       state.discountMode,
       state.discountValue
     );
 
-    const now = new Date();
-    billDateEl.textContent = now.toLocaleString(undefined, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-
-    const prodLabel =
-      summary.totalProducts === 1 ? "1 product" : `${summary.totalProducts} products`;
-    billMetaEl.textContent = `${prodLabel} · ${formatNumber(summary.totalQty)} qty`;
-
-    billBodyEl.innerHTML = "";
-    const activeItems = [];
+    const items = [];
     state.lines.forEach((line) => {
       const res = calcLine(line);
       if (res.hasAmount) {
-        activeItems.push(res);
+        items.push({ formula: res.formula, total: res.total });
       }
     });
 
-    if (activeItems.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "bill-empty";
-      empty.textContent = "No items entered yet.";
-      billBodyEl.appendChild(empty);
-    } else {
-      const list = document.createElement("div");
-      list.className = "bill-items";
-      activeItems.forEach((res, idx) => {
-        const row = document.createElement("div");
-        row.className = "bill-line";
+    try {
+      localStorage.setItem(
+        PREVIEW_KEY,
+        JSON.stringify({
+          createdAt: new Date().toISOString(),
+          items,
+          totalProducts: summary.totalProducts,
+          totalQty: summary.totalQty,
+          subtotal: summary.subtotal,
+          hasDiscount: summary.hasDiscount,
+          discountAmount: summary.discountAmount,
+          discountPercent: summary.discountPercent,
+          finalTotal: summary.finalTotal,
+        })
+      );
+    } catch (e) {}
 
-        const desc = document.createElement("span");
-        desc.className = "bill-line-desc";
-        desc.textContent = `${idx + 1}. ${res.formula}`;
-
-        const amt = document.createElement("span");
-        amt.className = "bill-line-amt";
-        amt.textContent = formatNumber(res.total);
-
-        row.appendChild(desc);
-        row.appendChild(amt);
-        list.appendChild(row);
-      });
-      billBodyEl.appendChild(list);
+    const win = window.open("./bill.html", "_blank");
+    if (!win) {
+      window.location.href = "./bill.html";
     }
-
-    const totals = document.createElement("div");
-    totals.className = "bill-totals";
-
-    const subRow = document.createElement("div");
-    subRow.className = "bill-total-row";
-    subRow.innerHTML = `<span>Subtotal</span><span></span>`;
-    subRow.lastElementChild.textContent = formatNumber(summary.subtotal);
-    totals.appendChild(subRow);
-
-    if (summary.hasDiscount) {
-      const discRow = document.createElement("div");
-      discRow.className = "bill-total-row is-discount";
-      const discLabel = document.createElement("span");
-      discLabel.textContent = `Discount (${formatNumber(summary.discountPercent, 2)}% off)`;
-      const discAmt = document.createElement("span");
-      discAmt.textContent = `−${formatNumber(summary.discountAmount)}`;
-      discRow.appendChild(discLabel);
-      discRow.appendChild(discAmt);
-      totals.appendChild(discRow);
-    }
-
-    const grandRow = document.createElement("div");
-    grandRow.className = "bill-grand-total";
-    const grandLabel = document.createElement("span");
-    grandLabel.textContent = "Total";
-    const grandAmt = document.createElement("span");
-    grandAmt.className = "bill-grand-amount";
-    if (summary.finalTotal < 0) grandAmt.classList.add("is-negative");
-    grandAmt.textContent = formatNumber(summary.finalTotal);
-    grandRow.appendChild(grandLabel);
-    grandRow.appendChild(grandAmt);
-    totals.appendChild(grandRow);
-
-    billBodyEl.appendChild(totals);
-    previewModal.hidden = false;
-    previewCloseBtn.focus();
-  }
-
-  function closeBillPreview() {
-    previewModal.hidden = true;
   }
 
   function toggleTheme() {
@@ -1063,13 +994,6 @@
   // Event wiring
   addLineBtn.addEventListener("click", () => addNewLine(true));
   previewBtn.addEventListener("click", openBillPreview);
-  previewCloseBtn.addEventListener("click", closeBillPreview);
-  previewCopyBtn.addEventListener("click", copySummary);
-  previewModal.addEventListener("click", (e) => {
-    if (e.target === previewModal) {
-      closeBillPreview();
-    }
-  });
   themeBtn.addEventListener("click", toggleTheme);
   shareBtn.addEventListener("click", copySummary);
   clearBtn.addEventListener("click", openClearConfirm);
@@ -1081,9 +1005,8 @@
     }
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      if (!previewModal.hidden) closeBillPreview();
-      if (!confirmModal.hidden) closeClearConfirm();
+    if (e.key === "Escape" && !confirmModal.hidden) {
+      closeClearConfirm();
     }
   });
   document.addEventListener("pointerdown", (e) => {
