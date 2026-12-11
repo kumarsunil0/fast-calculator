@@ -162,7 +162,16 @@
       }
 
       .subtotal-row {
-        font-size: 0.9rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 0.88rem;
+      }
+
+      .subtotal-amt {
+        white-space: nowrap;
+        font-weight: 700;
       }
 
       .discount-row {
@@ -298,7 +307,6 @@
       <div class="receipt-head">
         <h1 class="receipt-title">Bill Summary</h1>
         <div id="bill-date" class="receipt-meta"></div>
-        <div id="bill-counts" class="receipt-meta"></div>
       </div>
 
       <div class="bill-grid cols-head">
@@ -456,7 +464,6 @@
 
         const data = loadBillData();
         const dateEl = document.getElementById("bill-date");
-        const countsEl = document.getElementById("bill-counts");
         const itemsListEl = document.getElementById("items-list");
         const totalsEl = document.getElementById("totals");
         const statusNoteEl = document.getElementById("status-note");
@@ -474,7 +481,6 @@
           data.totalProducts === 1
             ? "1 product"
             : `${data.totalProducts} products`;
-        countsEl.textContent = `${prodLabel} · ${formatNumber(data.totalQty)} qty`;
 
         if (!data.items || data.items.length === 0) {
           const empty = document.createElement("p");
@@ -518,17 +524,13 @@
         }
 
         const subRow = document.createElement("div");
-        subRow.className = "bill-grid subtotal-row";
+        subRow.className = "subtotal-row";
         const subLbl = document.createElement("span");
-        subLbl.textContent = `Subtotal (${prodLabel})`;
-        const subQty = document.createElement("span");
-        subQty.className = "col-right";
-        subQty.textContent = formatNumber(data.totalQty);
+        subLbl.textContent = `Subtotal (${prodLabel}, ${formatNumber(data.totalQty)} qty)`;
         const subVal = document.createElement("span");
-        subVal.className = "col-right";
+        subVal.className = "subtotal-amt";
         subVal.textContent = formatNumber(data.subtotal);
         subRow.appendChild(subLbl);
-        subRow.appendChild(subQty);
         subRow.appendChild(subVal);
         totalsEl.appendChild(subRow);
 
