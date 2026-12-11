@@ -208,6 +208,7 @@
   let toastTimer = null;
   let isDiscountOpen = false;
 
+  const appShell = document.querySelector(".app-shell");
   const linesContainer = document.getElementById("lines-container");
   const addLineBtn = document.getElementById("add-line-btn");
   const lineCountEl = document.getElementById("line-count");
@@ -691,14 +692,49 @@
     saveState();
   }
 
+  function syncVisualViewport() {
+    if (!appShell) return;
+    const vv = window.visualViewport;
+    if (!vv) {
+      appShell.style.height = "";
+      appShell.style.transform = "";
+      return;
+    }
+
+    const kbOpen = vv.height < window.innerHeight - 100;
+    document.documentElement.classList.toggle("is-keyboard-open", kbOpen);
+    appShell.style.height = `${Math.round(vv.height)}px`;
+
+    if (vv.offsetTop > 0) {
+      window.scrollTo(0, 0);
+    }
+    appShell.style.transform =
+      vv.offsetTop > 0 ? `translateY(${Math.round(vv.offsetTop)}px)` : "";
+
+    if (
+      kbOpen &&
+      document.activeElement &&
+      linesContainer.contains(document.activeElement)
+    ) {
+      document.activeElement.scrollIntoView({ block: "nearest" });
+    }
+  }
+
   function setDiscountOpen(open, focusInput = false) {
     isDiscountOpen = Boolean(open);
     discountRow.hidden = !isDiscountOpen;
     discountToggleBtn.classList.toggle("is-open", isDiscountOpen);
     discountToggleBtn.setAttribute("aria-expanded", String(isDiscountOpen));
     if (isDiscountOpen && focusInput) {
-      discountInput.focus();
+      try {
+        discountInput.focus({ preventScroll: true });
+      } catch (e) {
+        discountInput.focus();
+      }
       discountInput.select();
+      syncVisualViewport();
+      setTimeout(syncVisualViewport, 150);
+      setTimeout(syncVisualViewport, 350);
     }
   }
 
@@ -972,7 +1008,22 @@
     }
   });
 
+  // Mobile keyboard / visual viewport handling
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncVisualViewport);
+    window.visualViewport.addEventListener("scroll", syncVisualViewport);
+  }
+  window.addEventListener("resize", syncVisualViewport);
+  document.addEventListener("focusin", () => {
+    setTimeout(syncVisualViewport, 120);
+    setTimeout(syncVisualViewport, 320);
+  });
+  document.addEventListener("focusout", () => {
+    setTimeout(syncVisualViewport, 120);
+  });
+
   // Initialize UI
+  syncVisualViewport();
   setDiscountOpen(false);
   updateDiscountControls();
   renderLines();

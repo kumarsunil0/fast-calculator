@@ -59,6 +59,9 @@ html,
 body {
   margin: 0;
   padding: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -75,17 +78,17 @@ input {
 .app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
   max-width: 520px;
   margin: 0 auto;
   background: var(--bg);
+  overflow: hidden;
 }
 
 /* Header */
 .top-bar {
-  position: sticky;
-  top: 0;
+  flex-shrink: 0;
   z-index: 20;
   display: flex;
   align-items: center;
@@ -177,6 +180,9 @@ input {
 /* Main scroll area */
 .lines-area {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 10px 10px 14px;
   display: flex;
   flex-direction: column;
@@ -462,8 +468,7 @@ input {
 
 /* Sticky bottom summary */
 .summary-bar {
-  position: sticky;
-  bottom: 0;
+  flex-shrink: 0;
   z-index: 20;
   background: var(--surface);
   border-top: 1px solid var(--border);
@@ -472,6 +477,15 @@ input {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.is-keyboard-open .summary-bar {
+  padding-bottom: 8px;
+}
+
+.is-keyboard-open .toast {
+  top: 52px;
+  bottom: auto;
 }
 
 .summary-subtotal {
