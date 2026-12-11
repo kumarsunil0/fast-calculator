@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#2563eb" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="FastCalc" />
+    <meta
+      name="description"
+      content="Fast mobile work calculator with quick multiply, discount percentage, minus, double-dot navigation, and instant bill discount summary."
+    />
+    <title>FastCalc — Fast Mobile Calculator</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("fastcalc_theme");
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var theme = saved || (prefersDark ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-bar">
+        <div class="brand">
+          <img
+            src="./icons/icon.svg"
+            alt=""
+            class="brand-icon"
+            width="28"
+            height="28"
+          />
+          <div class="brand-text">
+            <h1>FastCalc</h1>
+            <span class="brand-sub">× &nbsp;% &nbsp;−</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button
+            type="button"
+            id="theme-btn"
+            class="icon-btn"
+            aria-label="Toggle dark or light theme"
+            title="Toggle theme"
+          >
+            <svg
+              class="icon-sun"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+              />
+            </svg>
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            id="share-btn"
+            class="icon-btn"
+            aria-label="Copy or share summary"
+            title="Copy / Share summary"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path
+                d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+              />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            id="clear-btn"
+            class="icon-btn icon-btn-danger"
+            aria-label="Clear all lines"
+            title="Clear all"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 6h18" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="lines-area">
+        <div id="lines-container" class="lines-list" aria-live="off"></div>
+
+        <div class="list-controls">
+          <button type="button" id="add-line-btn" class="add-line-btn">
+            <span aria-hidden="true">+</span> Add Line
+          </button>
+          <p class="shortcut-hint">
+            Tip: Type <kbd>..</kbd> to jump next or add line · Swipe left to delete
+          </p>
+        </div>
+      </main>
+
+      <footer class="summary-bar" aria-label="Totals and discount summary">
+        <div class="summary-subtotal">
+          <span class="summary-label">
+            Subtotal <span id="line-count" class="count-pill">1 line</span>
+          </span>
+          <span id="subtotal-value" class="summary-amount">0</span>
+        </div>
+
+        <div class="summary-discount">
+          <div class="discount-control">
+            <button
+              type="button"
+              id="discount-mode-btn"
+              class="op-btn op-discount"
+              aria-label="Discount mode: Minus amount. Tap to switch to percentage."
+              title="Tap to switch between − Amount and % Discount"
+            >
+              −
+            </button>
+            <input
+              type="text"
+              inputmode="decimal"
+              enterkeyhint="done"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              id="discount-input"
+              class="num-input discount-input"
+              placeholder="Discount amt"
+              aria-label="Total discount value"
+            />
+          </div>
+          <div id="discount-feedback" class="discount-feedback">
+            No discount
+          </div>
+        </div>
+
+        <div class="summary-total">
+          <span class="total-label">Final Total</span>
+          <span id="final-total-value" class="total-amount">0</span>
+        </div>
+      </footer>
+    </div>
+
+    <div
+      id="confirm-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-desc"
+      hidden
+    >
+      <div class="modal-card">
+        <h2 id="confirm-title" class="modal-title">Clear all entries?</h2>
+        <p id="confirm-desc" class="modal-desc">
+          This will remove all lines and reset the discount.
+        </p>
+        <div class="modal-actions">
+          <button
+            type="button"
+            id="confirm-cancel-btn"
+            class="modal-btn modal-btn-cancel"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            id="confirm-clear-btn"
+            class="modal-btn modal-btn-danger"
+          >
+            Clear All
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="toast"
+      class="toast"
+      role="status"
+      aria-live="polite"
+      hidden
+    ></div>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
